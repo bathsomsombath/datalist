@@ -231,7 +231,7 @@ details.hdr[open] summary::after { content: "ซ่อน"; }
     <section class="card panel" aria-label="ไฟล์ Excel">
       <h2>ไฟล์ Excel</h2>
       <div class="fields">
-        <div class="fld"><label for="rate">เรท (กีบ / $)</label><input id="rate" class="num" type="number" inputmode="numeric" min="1" step="1" value="22646"></div>
+        <div class="fld"><label for="rate">เรท (กีบ / $)</label><input id="rate" class="num" type="number" inputmode="numeric" min="1" step="1" value="22900"></div>
         <div class="fld"><label for="fname">ชื่อไฟล์</label><input id="fname" type="text" spellcheck="false"></div>
       </div>
       <div class="act">
@@ -1015,8 +1015,8 @@ details.hdr[open] summary::after { content: "ซ่อน"; }
   const EN_FONT = '16px Arial, "Liberation Sans", Helvetica, sans-serif', EN_MAX = 300;
 
   // ---------- render ----------
-  const rate = () => { const v = Math.round(Number($('rate').value)); return v > 0 ? v : 22646; };
-  try { const r0 = localStorage.getItem('ql_rate'); if (r0 && +r0 > 0) $('rate').value = r0; } catch (x) { /* storage unavailable */ }
+  const rate = () => { const v = Math.round(Number($('rate').value)); return v > 0 ? v : 22900; };
+  try { const r0 = localStorage.getItem('ql_rate_22900'); if (r0 && +r0 > 0) $('rate').value = r0; } catch (x) { /* storage unavailable */ }
 
   function setNote(html, kind) { const n = $('note'); n.className = 'note' + (kind ? ' ' + kind : ''); n.innerHTML = html; n.hidden = !html; }
 
@@ -1152,7 +1152,7 @@ details.hdr[open] summary::after { content: "ซ่อน"; }
   });
   $('hgrid').addEventListener('input', e => { const k = e.target.dataset.f; if (!k) return; setF(k, e.target.value); renderDoc(); stalePreview(); if (!fnameTouched) $('fname').value = C.suggestName(doc); });
   function stalePreview() { if (!$('pvCard').hidden) $('pvInfo').textContent = 'มีการแก้ไข — กด "ดูหน้า PDF" เพื่ออัปเดต'; }
-  $('rate').addEventListener('input', () => { renderTotals(); renderChecks(); stalePreview(); try { if (rate() > 0) localStorage.setItem('ql_rate', String(rate())); } catch (x) { /* storage unavailable */ } });
+  $('rate').addEventListener('input', () => { renderTotals(); renderChecks(); stalePreview(); try { if (rate() > 0) localStorage.setItem('ql_rate_22900', String(rate())); } catch (x) { /* storage unavailable */ } });
   $('fname').addEventListener('input', () => { fnameTouched = true; });
 
   const drop = $('drop');
