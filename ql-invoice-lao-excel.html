@@ -51,7 +51,22 @@ h1 .lao { font-family: var(--f-lao); font-weight: 700; font-size: 20px; color: v
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
 .sb { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; background: var(--line-soft); color: var(--muted); white-space: nowrap; }
+#sbChip { cursor: pointer; }
+  #sbChip::after { content: "· เปิดดู ▸"; font-weight: 600; }
+  #dictBox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 0 0 14px; display: flex; flex-direction: column; gap: 10px; }
+  .dhead { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+  .dbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .dpath, .dmsg { font-size: 13px; color: var(--muted); }
+  .dmsg:empty { display: none; }
+  .din { width: 100%; box-sizing: border-box; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: inherit; border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 16px; }
+  .dadd { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  #dictList { max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; }
+  .drow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .drow span { overflow-wrap: anywhere; font-size: 13px; }
+  .drow input.changed { border-color: var(--accent); border-width: 2px; }
+  #dictSave:disabled { opacity: .45; cursor: default; }
+  @media (max-width: 560px) { .dadd, .drow { grid-template-columns: 1fr; gap: 4px; } }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; background: var(--line-soft); color: var(--muted); white-space: nowrap; }
 .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .85; }
 .chip.ok { background: var(--ok-soft); color: var(--ok); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
@@ -172,10 +187,21 @@ details.hdr[open] summary::after { content: "ซ่อน"; }
       </div>
     </div>
     <div class="sb">
-      <span id="sbChip" class="chip">Supabase: กำลังตรวจ…</span>
+      <span id="sbChip" class="chip" role="button" tabindex="0" aria-controls="dictBox" title="เปิดคลังคำลาว">Supabase: กำลังตรวจ…</span>
       <button id="sbBtn" class="btn" type="button" hidden>เชื่อม Supabase</button>
     </div>
   </header>
+
+  <section id="dictBox" hidden aria-label="คลังคำลาว">
+    <div class="dhead">
+      <div><b>คลังคำลาว</b><div class="dpath">Supabase › ql_kb › LAO-GLOSSARY · <span id="dictCount"></span></div></div>
+      <div class="dbtns"><button id="dictSave" class="btn primary" type="button" disabled>บันทึก</button><button id="dictReload" class="btn" type="button">โหลดใหม่</button><button id="dictClose" class="btn" type="button">ปิด</button></div>
+    </div>
+    <input id="dictQ" class="din" type="search" placeholder="ค้นหาคำอังกฤษหรือลาว" autocomplete="off">
+    <div class="dadd"><input id="dictEn" class="din" placeholder="คำอังกฤษใหม่" autocomplete="off"><input id="dictLo" class="din" lang="lo" placeholder="คำแปลลาว" autocomplete="off"><button id="dictAdd" class="btn" type="button">เพิ่มคำ</button></div>
+    <div id="dictMsg" class="dmsg" role="status"></div>
+    <div id="dictList"></div>
+  </section>
 
   <div id="sbBanner" class="note bad" role="alert" hidden><b>ลิงก์นี้เชื่อม Supabase ไม่ได้</b><span>คลังคำลาวล่าสุดและการบันทึกเอกสารใช้ไม่ได้ในหน้านี้ ให้ใช้เวอร์ชันเว็บแทน</span><a class="weblink" href="https://bathsomsombath.github.io/datalist/ql-invoice-lao-excel.html" target="_blank" rel="noopener">เปิดเวอร์ชันเว็บ (Supabase ✓ · โหลดไฟล์ได้) ↗</a></div>
 
@@ -1404,6 +1430,62 @@ Excel: ${$('fname').value} (QL Invoice Lao Excel tool) | ເຮັດ Excel ພ�
   $('pdfBtn').addEventListener('click', () => saveFile('pdf'));
   $('pngBtn').addEventListener('click', () => saveFile('png'));
   $('pvBtn').addEventListener('click', () => saveFile('preview'));
+
+  // ---------- dictionary directory (view and edit LAO-GLOSSARY) ----------
+  const dictEdits = {};
+  let dictBusy = false;
+  const dictSay = t => { $('dictMsg').textContent = t || ''; };
+  function dictButtons() {
+    const n = Object.keys(dictEdits).length;
+    $('dictSave').disabled = !n || dictBusy; $('dictSave').textContent = 'บันทึก' + (n ? ' (' + n + ')' : '');
+  }
+  function dictRender() {
+    const q = $('dictQ').value.trim().toUpperCase();
+    const val = k => (Object.prototype.hasOwnProperty.call(dictEdits, k) ? dictEdits[k] : gloss[k]);
+    const keys = Object.keys(gloss).sort().filter(k => !q || k.toUpperCase().includes(q) || String(val(k)).toUpperCase().includes(q));
+    $('dictCount').textContent = keys.length + ' / ' + Object.keys(gloss).length + ' คำ';
+    $('dictList').innerHTML = keys.map(k => '<label class="drow"><span>' + esc(k) + '</span><input class="din' + (Object.prototype.hasOwnProperty.call(dictEdits, k) ? ' changed' : '') + '" lang="lo" data-k="' + esc(k) + '" value="' + esc(val(k)) + '"></label>').join('') || '<div class="dmsg">ไม่พบคำ</div>';
+    dictButtons();
+  }
+  async function dictOpen() {
+    $('dictBox').hidden = false; dictRender();
+    if (sb.state !== 'live') { dictSay('กำลังโหลดจาก Supabase…'); await loadGlossary(); }
+    dictSay(sb.state === 'live' ? '' : 'ยังเชื่อม Supabase ไม่ได้ ตอนนี้แสดงคำในหน้านี้เท่านั้น แก้แล้วจะบันทึกไม่ได้');
+    dictRender();
+  }
+  async function dictWrite(pairs, done) {
+    if (dictBusy) return;
+    if (sb.state !== 'live') { dictSay('ยังเชื่อม Supabase ไม่ได้ จึงยังไม่ได้บันทึก'); return; }
+    dictBusy = true; dictButtons(); dictSay('กำลังบันทึก…');
+    try {
+      await store.mergeGlossary(pairs);
+      const row = await store.glossary();
+      let remote = {}; try { remote = JSON.parse((row && row.data) || '{}') || {}; } catch (x) { remote = {}; }
+      if (Object.keys(pairs).some(k => remote[k] !== pairs[k])) throw new Error('not saved');
+      gloss = Object.assign({}, SEED, remote); sb.count = Object.keys(gloss).length; sbView();
+      done(); dictRender(); dictSay('บันทึกแล้ว ' + Object.keys(pairs).length + ' คำ');
+    } catch (e) {
+      dictSay('บันทึกไม่สำเร็จ คำที่แก้ยังอยู่ในช่อง ลองกดบันทึกอีกครั้ง');
+    } finally { dictBusy = false; dictButtons(); }
+  }
+  $('sbChip').addEventListener('click', () => { if ($('dictBox').hidden) dictOpen(); else $('dictBox').hidden = true; });
+  $('sbChip').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('sbChip').click(); } });
+  $('dictClose').addEventListener('click', () => { $('dictBox').hidden = true; });
+  $('dictReload').addEventListener('click', async () => { Object.keys(dictEdits).forEach(k => delete dictEdits[k]); sb.state = 'prompt'; dictSay('กำลังโหลด…'); await loadGlossary(); dictSay(sb.state === 'live' ? '' : 'โหลดไม่สำเร็จ'); dictRender(); });
+  $('dictQ').addEventListener('input', dictRender);
+  $('dictList').addEventListener('input', e => {
+    const i = e.target, k = i.getAttribute && i.getAttribute('data-k'); if (!k) return;
+    const v = i.value.trim();
+    if (v && v !== gloss[k]) dictEdits[k] = v; else delete dictEdits[k];
+    i.classList.toggle('changed', Object.prototype.hasOwnProperty.call(dictEdits, k)); dictButtons();
+  });
+  $('dictSave').addEventListener('click', () => { const p = Object.assign({}, dictEdits); if (Object.keys(p).length) dictWrite(p, () => Object.keys(p).forEach(k => delete dictEdits[k])); });
+  $('dictAdd').addEventListener('click', () => {
+    const k = normKey($('dictEn').value), v = $('dictLo').value.trim();
+    if (!k || !v) { dictSay('ใส่ทั้งคำอังกฤษและคำแปลลาว'); return; }
+    if (gloss[k]) { $('dictQ').value = k; dictRender(); dictSay('มีคำนี้แล้ว แก้ในรายการด้านล่าง'); return; }
+    dictWrite({ [k]: v }, () => { $('dictEn').value = ''; $('dictLo').value = ''; $('dictQ').value = k; });
+  });
 
   // ---------- start ----------
   doc = JSON.parse(JSON.stringify(SAMPLE)); isSample = true;
