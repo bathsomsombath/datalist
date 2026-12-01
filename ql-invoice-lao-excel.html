@@ -231,7 +231,7 @@ details.hdr[open] summary::after { content: "ซ่อน"; }
     <section class="card panel" aria-label="ไฟล์ Excel">
       <h2>ไฟล์ Excel</h2>
       <div class="fields">
-        <div class="fld"><label for="rate">เรท (กีบ / $) · ล็อก</label><input id="rate" class="num" type="text" value="22900" readonly tabindex="-1" title="เรทคงที่ 22900" style="opacity:.7;cursor:not-allowed"></div>
+        <div class="fld"><label for="rate">เรท (กีบ / $) · ล็อก</label><input id="rate" class="num" type="text" value="22800" readonly tabindex="-1" title="เรทคงที่ 22800" style="opacity:.7;cursor:not-allowed"></div>
         <div class="fld"><label for="fname">ชื่อไฟล์</label><input id="fname" type="text" spellcheck="false"></div>
       </div>
       <div class="act">
@@ -1015,7 +1015,7 @@ details.hdr[open] summary::after { content: "ซ่อน"; }
   const EN_FONT = '16px Arial, "Liberation Sans", Helvetica, sans-serif', EN_MAX = 300;
 
   // ---------- render ----------
-  const FIXED_RATE = 22900;   // fixed exchange rate: change this number only when Sombath asks
+  const FIXED_RATE = 22800;   // fixed exchange rate: change this number only when Sombath asks
   const rate = () => FIXED_RATE;
   $('rate').value = String(FIXED_RATE);
 
